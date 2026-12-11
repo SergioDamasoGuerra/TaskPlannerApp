@@ -33,6 +33,7 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
 import com.example.taskplanner.R
 import com.example.taskplanner.data.local.TaskPriority
+import com.example.taskplanner.ui.components.ProjectPicker
 import com.example.taskplanner.ui.components.ScreenMessage
 import java.time.LocalDate
 import java.util.concurrent.TimeUnit
@@ -117,10 +118,27 @@ fun TaskEditorScreen(
             }
         }
 
+        if (state.projectsLoadFailed) {
+            Text(stringResource(R.string.projects_load_failed), color = MaterialTheme.colorScheme.error)
+        } else {
+            ProjectPicker(
+                label = stringResource(R.string.task_project),
+                noneLabel = stringResource(R.string.task_no_project),
+                projects = state.projects,
+                selectedId = draft.projectId,
+                onSelect = { id -> onDraftChange { it.copy(projectId = id) } },
+                enabled = enabled
+            )
+        }
+
         if (state.saveFailed) {
             Text(stringResource(R.string.task_save_failed), color = MaterialTheme.colorScheme.error)
         }
-        Button(onClick = onSave, enabled = enabled, modifier = Modifier.fillMaxWidth()) {
+        Button(
+            onClick = onSave,
+            enabled = enabled && state.projects != null,
+            modifier = Modifier.fillMaxWidth()
+        ) {
             Text(stringResource(if (state.isSaving) R.string.task_saving else R.string.task_save))
         }
     }

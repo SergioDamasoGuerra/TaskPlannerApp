@@ -22,7 +22,7 @@
 - [x] Edit task
 - [x] Delete task
 - [x] Complete task
-- [ ] Project management
+- [x] Project management
 
 ## Phase 4 - Additional features
 

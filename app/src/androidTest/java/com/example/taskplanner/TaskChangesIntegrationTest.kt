@@ -12,6 +12,7 @@ import com.example.taskplanner.data.local.ProjectEntity
 import com.example.taskplanner.data.local.TaskEntity
 import com.example.taskplanner.data.local.TaskPlannerDatabase
 import com.example.taskplanner.data.local.TaskPriority
+import com.example.taskplanner.data.repository.ProjectRepository
 import com.example.taskplanner.data.repository.TaskRepository
 import com.example.taskplanner.ui.tasks.TaskActionError
 import com.example.taskplanner.ui.tasks.TaskEditorAvailability
@@ -20,7 +21,7 @@ import com.example.taskplanner.ui.tasks.TaskListViewModel
 import java.time.LocalDate
 import java.util.UUID
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.flow.filterNotNull
+import kotlinx.coroutines.flow.mapNotNull
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.produceIn
 import kotlinx.coroutines.runBlocking
@@ -46,11 +47,11 @@ class TaskChangesIntegrationTest {
                 val projectId = database.projectDao().insert(ProjectEntity("Proyecto"))
                 val original = TaskEntity("Original", "Descripción", projectId, dueDate = dueDate)
                 val id = repository.create(original)
-                withViewModels(repository, id) { list, editor ->
-                    val updates = list.tasks.filterNotNull().produceIn(this)
+                withViewModels(repository, ProjectRepository(database.projectDao()), id) { list, editor ->
+                    val updates = list.content.mapNotNull { it.tasks }.produceIn(this)
                     try {
                         assertEquals(listOf(original.copy(id = id)), updates.receive())
-                        val loaded = editor.state.first { it.availability == TaskEditorAvailability.READY }
+                        val loaded = editor.state.first { it.availability == TaskEditorAvailability.READY && it.projects != null }
                         assertEquals("Original", loaded.draft.title)
                         assertEquals(dueDate, loaded.draft.dueDate)
                         editor.updateDraft { it.copy(title = "Editada", priority = TaskPriority.HIGH, dueDate = null) }
@@ -111,11 +112,11 @@ class TaskChangesIntegrationTest {
             runBlocking(Dispatchers.Main) {
                 val repository = TaskRepository(database.taskDao())
                 val id = repository.create(TaskEntity("Pendiente"))
-                withViewModels(repository, id) { list, editor ->
-                    val updates = list.tasks.filterNotNull().produceIn(this)
+                withViewModels(repository, ProjectRepository(database.projectDao()), id) { list, editor ->
+                    val updates = list.content.mapNotNull { it.tasks }.produceIn(this)
                     try {
                         assertEquals(id, updates.receive().single().id)
-                        editor.state.first { it.availability == TaskEditorAvailability.READY }
+                        editor.state.first { it.availability == TaskEditorAvailability.READY && it.projects != null }
                         list.delete(id)
                         assertEquals(emptyList<TaskEntity>(), updates.receive())
                         editor.state.first { it.availability == TaskEditorAvailability.MISSING }
@@ -132,7 +133,7 @@ class TaskChangesIntegrationTest {
                         updates.cancel()
                     }
                 }
-                withViewModels(repository, id) { _, editor ->
+                withViewModels(repository, ProjectRepository(database.projectDao()), id) { _, editor ->
                     editor.state.first { it.availability == TaskEditorAvailability.MISSING }
                 }
             }
@@ -146,13 +147,14 @@ class TaskChangesIntegrationTest {
 
     private suspend fun <T> withViewModels(
         repository: TaskRepository,
+        projects: ProjectRepository,
         taskId: Long,
         block: suspend kotlinx.coroutines.CoroutineScope.(TaskListViewModel, TaskEditorViewModel) -> T
     ): T {
         val store = ViewModelStore()
         val provider = ViewModelProvider.create(store, viewModelFactory {
-            initializer { TaskListViewModel(repository) }
-            initializer { TaskEditorViewModel(repository, taskId) }
+            initializer { TaskListViewModel(repository, projects) }
+            initializer { TaskEditorViewModel(repository, projects, taskId) }
         })
         try {
             return withTimeout(10_000) {

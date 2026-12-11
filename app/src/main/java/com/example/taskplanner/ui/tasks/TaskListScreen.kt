@@ -32,6 +32,7 @@ import androidx.compose.ui.unit.dp
 import com.example.taskplanner.R
 import com.example.taskplanner.data.local.TaskEntity
 import com.example.taskplanner.data.local.TaskPriority
+import com.example.taskplanner.ui.components.ProjectPicker
 import com.example.taskplanner.ui.components.ScreenMessage
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
@@ -40,14 +41,17 @@ import java.util.Locale
 
 @Composable
 fun TaskListScreen(
-    tasks: List<TaskEntity>?,
+    content: TaskListContent,
     actions: TaskListActions,
     onCreateTask: () -> Unit,
+    onSelectProject: (Long?) -> Unit,
     onEditTask: (Long) -> Unit,
     onDeleteTask: (Long) -> Unit,
     onSetCompleted: (Long, Boolean) -> Unit,
     onDismissError: () -> Unit
 ) {
+    val tasks = content.tasks
+    val projectNames = content.projects.orEmpty().associate { it.id to it.name }
     var deleteCandidateId by rememberSaveable { mutableStateOf<Long?>(null) }
     val deleteCandidate = tasks?.find { it.id == deleteCandidateId }
 
@@ -59,12 +63,25 @@ fun TaskListScreen(
             Text(stringResource(R.string.screen_task_editor))
         }
 
+        if (!actions.loadFailed && !content.projects.isNullOrEmpty()) {
+            ProjectPicker(
+                label = stringResource(R.string.tasks_project_filter),
+                noneLabel = stringResource(R.string.tasks_all_projects),
+                projects = content.projects,
+                selectedId = content.selectedProjectId,
+                onSelect = onSelectProject,
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp)
+            )
+        }
+
         when {
             actions.loadFailed -> ScreenMessage(R.string.tasks_load_failed)
             tasks == null -> CircularProgressIndicator(
                 modifier = Modifier.align(Alignment.CenterHorizontally).padding(24.dp)
             )
-            tasks.isEmpty() -> ScreenMessage(R.string.tasks_empty)
+            tasks.isEmpty() -> ScreenMessage(
+                if (content.selectedProjectId == null) R.string.tasks_empty else R.string.tasks_project_empty
+            )
             else -> LazyColumn(
                 modifier = Modifier.fillMaxWidth().weight(1f),
                 contentPadding = PaddingValues(16.dp),
@@ -73,6 +90,7 @@ fun TaskListScreen(
                 items(tasks, key = { it.id }) { task ->
                     TaskCard(
                         task = task,
+                        projectName = projectNames[task.projectId],
                         enabled = task.id !in actions.busyIds,
                         onEdit = { onEditTask(task.id) },
                         onDelete = { deleteCandidateId = task.id },
@@ -91,7 +109,7 @@ fun TaskListScreen(
                 TextButton(onClick = {
                     deleteCandidateId = null
                     onDeleteTask(deleteCandidate.id)
-                }) { Text(stringResource(R.string.task_delete)) }
+                }) { Text(stringResource(R.string.action_delete)) }
             },
             dismissButton = {
                 TextButton(onClick = { deleteCandidateId = null }) {
@@ -120,6 +138,7 @@ fun TaskListScreen(
 @Composable
 private fun TaskCard(
     task: TaskEntity,
+    projectName: String?,
     enabled: Boolean,
     onEdit: () -> Unit,
     onDelete: () -> Unit,
@@ -148,6 +167,12 @@ private fun TaskCard(
                 stringResource(R.string.task_priority_summary, stringResource(priorityLabel(task.priority))),
                 style = MaterialTheme.typography.bodySmall
             )
+            projectName?.let {
+                Text(
+                    stringResource(R.string.task_project_summary, it),
+                    style = MaterialTheme.typography.bodySmall
+                )
+            }
             task.dueDate?.let { dueDate ->
                 Text(
                     stringResource(R.string.task_due_date_summary, formatTaskDate(dueDate)),
@@ -156,10 +181,10 @@ private fun TaskCard(
             }
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 TextButton(onClick = onEdit, enabled = enabled) {
-                    Text(stringResource(R.string.task_edit))
+                    Text(stringResource(R.string.action_edit))
                 }
                 TextButton(onClick = onDelete, enabled = enabled) {
-                    Text(stringResource(R.string.task_delete), color = MaterialTheme.colorScheme.error)
+                    Text(stringResource(R.string.action_delete), color = MaterialTheme.colorScheme.error)
                 }
             }
         }

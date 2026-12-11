@@ -32,7 +32,7 @@ interface TaskDao {
 
     @Query("""
         UPDATE tasks SET title = :title, description = :description,
-            priority = :priority, dueDate = :dueDate
+            priority = :priority, dueDate = :dueDate, projectId = :projectId
         WHERE id = :id
     """)
     suspend fun updateDetails(
@@ -40,7 +40,8 @@ interface TaskDao {
         title: String,
         description: String?,
         priority: TaskPriority,
-        dueDate: LocalDate?
+        dueDate: LocalDate?,
+        projectId: Long?
     ): Int
 
     @Query("UPDATE tasks SET isCompleted = :isCompleted WHERE id = :id")

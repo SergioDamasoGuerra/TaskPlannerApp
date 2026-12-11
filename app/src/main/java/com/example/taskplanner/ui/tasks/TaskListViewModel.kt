@@ -2,7 +2,9 @@ package com.example.taskplanner.ui.tasks
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.example.taskplanner.data.local.ProjectEntity
 import com.example.taskplanner.data.local.TaskEntity
+import com.example.taskplanner.data.repository.ProjectRepository
 import com.example.taskplanner.data.repository.TaskRepository
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -10,6 +12,7 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.catch
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
@@ -23,19 +26,42 @@ data class TaskListActions(
     val loadFailed: Boolean = false
 )
 
-class TaskListViewModel(private val repository: TaskRepository) : ViewModel() {
+data class TaskListContent(
+    val tasks: List<TaskEntity>? = null,
+    val projects: List<ProjectEntity>? = null,
+    val selectedProjectId: Long? = null
+)
+
+class TaskListViewModel(
+    private val repository: TaskRepository,
+    projectRepository: ProjectRepository
+) : ViewModel() {
     private val mutableActions = MutableStateFlow(TaskListActions())
     val actions = mutableActions.asStateFlow()
 
-    val tasks: StateFlow<List<TaskEntity>?> = repository.observeAll().onEach {
+    private val selectedProjectId = MutableStateFlow<Long?>(null)
+    val content: StateFlow<TaskListContent> = combine(
+        repository.observeAll(), projectRepository.observeAll(), selectedProjectId
+    ) { tasks, projects, requestedId ->
+        val activeProjectId = requestedId?.takeIf { id -> projects.any { it.id == id } }
+        TaskListContent(
+            tasks = if (activeProjectId == null) tasks else tasks.filter { it.projectId == activeProjectId },
+            projects = projects,
+            selectedProjectId = activeProjectId
+        )
+    }.onEach {
         if (mutableActions.value.loadFailed) mutableActions.update { it.copy(loadFailed = false) }
     }.catch {
         mutableActions.update { it.copy(loadFailed = true) }
     }.stateIn(
         scope = viewModelScope,
         started = SharingStarted.WhileSubscribed(5_000),
-        initialValue = null
+        initialValue = TaskListContent()
     )
+
+    fun selectProject(id: Long?) {
+        selectedProjectId.value = id
+    }
 
     fun delete(id: Long) = performTaskAction(id, TaskActionError.DELETE_FAILED) {
         repository.delete(id)

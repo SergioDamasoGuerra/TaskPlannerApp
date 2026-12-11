@@ -2,8 +2,10 @@ package com.example.taskplanner.ui.tasks
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.example.taskplanner.data.local.ProjectEntity
 import com.example.taskplanner.data.local.TaskEntity
 import com.example.taskplanner.data.local.TaskPriority
+import com.example.taskplanner.data.repository.ProjectRepository
 import com.example.taskplanner.data.repository.TaskRepository
 import java.time.LocalDate
 import kotlinx.coroutines.CancellationException
@@ -17,7 +19,8 @@ data class TaskDraft(
     val title: String = "",
     val description: String = "",
     val priority: TaskPriority = TaskPriority.MEDIUM,
-    val dueDate: LocalDate? = null
+    val dueDate: LocalDate? = null,
+    val projectId: Long? = null
 ) {
     fun toTaskOrNull(): TaskEntity? {
         val trimmedTitle = title.trim()
@@ -27,7 +30,8 @@ data class TaskDraft(
             title = trimmedTitle,
             description = description.trim().ifEmpty { null },
             priority = priority,
-            dueDate = dueDate
+            dueDate = dueDate,
+            projectId = projectId
         )
     }
 }
@@ -37,6 +41,8 @@ enum class TaskEditorAvailability { LOADING, READY, MISSING, LOAD_FAILED }
 data class TaskEditorState(
     val availability: TaskEditorAvailability = TaskEditorAvailability.READY,
     val draft: TaskDraft = TaskDraft(),
+    val projects: List<ProjectEntity>? = null,
+    val projectsLoadFailed: Boolean = false,
     val showTitleError: Boolean = false,
     val isSaving: Boolean = false,
     val saveFailed: Boolean = false,
@@ -45,6 +51,7 @@ data class TaskEditorState(
 
 class TaskEditorViewModel(
     private val repository: TaskRepository,
+    private val projectRepository: ProjectRepository,
     private val taskId: Long? = null
 ) : ViewModel() {
     private val mutableState = MutableStateFlow(
@@ -56,6 +63,16 @@ class TaskEditorViewModel(
     val state = mutableState.asStateFlow()
 
     init {
+        viewModelScope.launch {
+            projectRepository.observeAll()
+                .catch { mutableState.update { it.copy(projectsLoadFailed = true) } }
+                .collect { projects ->
+                    mutableState.update { current ->
+                        val projectId = current.draft.projectId?.takeIf { id -> projects.any { it.id == id } }
+                        current.copy(projects = projects, draft = current.draft.copy(projectId = projectId))
+                    }
+                }
+        }
         if (taskId != null) {
             viewModelScope.launch {
                 repository.observeById(taskId)
@@ -72,7 +89,10 @@ class TaskEditorViewModel(
                                         title = task.title,
                                         description = task.description.orEmpty(),
                                         priority = task.priority,
-                                        dueDate = task.dueDate
+                                        dueDate = task.dueDate,
+                                        projectId = task.projectId?.takeIf { id ->
+                                            current.projects?.any { it.id == id } != false
+                                        }
                                     )
                                 )
                                 else -> current
@@ -101,6 +121,8 @@ class TaskEditorViewModel(
     fun save() {
         val current = mutableState.value
         if (current.availability != TaskEditorAvailability.READY || current.isSaving || current.isSaved) return
+
+        if (current.projects == null) return
 
         val task = current.draft.toTaskOrNull()
         if (task == null) {
