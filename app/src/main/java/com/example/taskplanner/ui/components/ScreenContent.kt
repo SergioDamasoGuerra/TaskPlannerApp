@@ -12,8 +12,12 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 
 @Composable
-fun ScreenLink(@StringRes label: Int, onClick: () -> Unit) {
-    TextButton(onClick = onClick, modifier = Modifier.fillMaxWidth()) {
+fun ScreenLink(
+    @StringRes label: Int,
+    modifier: Modifier = Modifier.fillMaxWidth(),
+    onClick: () -> Unit
+) {
+    TextButton(onClick = onClick, modifier = modifier) {
         Text(stringResource(label))
     }
 }

@@ -1,7 +1,7 @@
 package com.example.taskplanner.navigation
 
 import androidx.annotation.StringRes
-import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -15,7 +15,6 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavType
@@ -29,6 +28,8 @@ import com.example.taskplanner.data.repository.ProjectRepository
 import com.example.taskplanner.data.repository.TaskRepository
 import com.example.taskplanner.ui.components.ScreenLink
 import com.example.taskplanner.ui.components.ScreenMessage
+import com.example.taskplanner.ui.dashboard.DashboardScreen
+import com.example.taskplanner.ui.dashboard.DashboardViewModel
 import com.example.taskplanner.ui.projects.ProjectListScreen
 import com.example.taskplanner.ui.projects.ProjectListViewModel
 import com.example.taskplanner.ui.tasks.TaskEditorScreen
@@ -57,6 +58,10 @@ private val dashboardLinks = listOf(
 @Composable
 fun TaskPlannerNavHost(taskRepository: TaskRepository, projectRepository: ProjectRepository) {
     val navController = rememberNavController()
+    val openTask: (Long) -> Unit = { id ->
+        val route = Destination.EditTask.route.replace("{taskId}", id.toString())
+        navController.navigate(route) { launchSingleTop = true }
+    }
     val currentRoute = navController.currentBackStackEntryAsState().value?.destination?.route
     val currentDestination = Destination.entries.firstOrNull { it.route == currentRoute }
         ?: Destination.Dashboard
@@ -82,10 +87,14 @@ fun TaskPlannerNavHost(taskRepository: TaskRepository, projectRepository: Projec
                 modifier = Modifier.fillMaxSize()
             ) {
                 composable(Destination.Dashboard.route) {
-                    Column(modifier = Modifier.padding(vertical = 8.dp)) {
-                        dashboardLinks.forEach { destination ->
-                            ScreenLink(destination.title) {
-                                navController.navigate(destination.route) { launchSingleTop = true }
+                    val dashboard = viewModel { DashboardViewModel(taskRepository) }
+                    val state by dashboard.state.collectAsStateWithLifecycle()
+                    DashboardScreen(state = state, onOpenTask = openTask) {
+                        FlowRow {
+                            dashboardLinks.forEach { destination ->
+                                ScreenLink(destination.title, modifier = Modifier) {
+                                    navController.navigate(destination.route) { launchSingleTop = true }
+                                }
                             }
                         }
                     }
@@ -101,10 +110,7 @@ fun TaskPlannerNavHost(taskRepository: TaskRepository, projectRepository: Projec
                         onCreateTask = {
                             navController.navigate(Destination.TaskEditor.route) { launchSingleTop = true }
                         },
-                        onEditTask = { id ->
-                            val route = Destination.EditTask.route.replace("{taskId}", id.toString())
-                            navController.navigate(route) { launchSingleTop = true }
-                        },
+                        onEditTask = openTask,
                         onDeleteTask = taskListViewModel::delete,
                         onSetCompleted = taskListViewModel::setCompleted,
                         onDismissError = taskListViewModel::dismissError

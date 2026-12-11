@@ -1,6 +1,13 @@
 <resources>
     <string name="app_name">taskPlanner</string>
     <string name="screen_dashboard">Inicio</string>
+    <string name="dashboard_pending">Pendientes</string>
+    <string name="dashboard_completed">Completadas</string>
+    <string name="dashboard_by_priority">Tareas por prioridad</string>
+    <string name="dashboard_overdue">Tareas vencidas</string>
+    <string name="dashboard_no_overdue">No hay tareas vencidas.</string>
+    <string name="dashboard_upcoming">Vencen hoy o en los próximos 7 días</string>
+    <string name="dashboard_no_upcoming">No hay tareas pendientes con vencimiento en este período.</string>
     <string name="screen_tasks">Tareas</string>
     <string name="screen_task_editor">Nueva tarea</string>
     <string name="screen_projects">Proyectos</string>

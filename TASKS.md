@@ -26,7 +26,7 @@
 
 ## Phase 4 - Additional features
 
-- [ ] Dashboard
+- [x] Dashboard
 - [ ] Calendar
 - [ ] Search and filters
 - [ ] Notifications
