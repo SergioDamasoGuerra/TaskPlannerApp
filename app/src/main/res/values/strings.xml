@@ -1,3 +1,15 @@
 <resources>
     <string name="app_name">taskPlanner</string>
+    <string name="screen_dashboard">Inicio</string>
+    <string name="screen_tasks">Tareas</string>
+    <string name="screen_task_editor">Nueva tarea</string>
+    <string name="screen_projects">Proyectos</string>
+    <string name="screen_calendar">Calendario</string>
+    <string name="screen_settings">Ajustes</string>
+    <string name="navigate_up">Volver</string>
+    <string name="tasks_placeholder">La lista de tareas estará disponible más adelante.</string>
+    <string name="task_editor_placeholder">El formulario de tareas estará disponible más adelante.</string>
+    <string name="projects_placeholder">La gestión de proyectos estará disponible más adelante.</string>
+    <string name="calendar_placeholder">El calendario de tareas estará disponible más adelante.</string>
+    <string name="settings_placeholder">Los ajustes estarán disponibles más adelante.</string>
 </resources>

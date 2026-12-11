@@ -3,10 +3,10 @@
 
 ## Phase 1 - Foundation
 
-- [ ] Configure dependencies
-- [ ] Define package structure
-- [ ] Configure navigation
-- [ ] Create application theme
+- [x] Configure dependencies
+- [x] Define package structure
+- [x] Configure navigation
+- [x] Create application theme
 
 ## Phase 2 - Data
 
