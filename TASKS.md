@@ -10,10 +10,10 @@
 
 ## Phase 2 - Data
 
-- [ ] Define Task and Project models
-- [ ] Implement Room database
-- [ ] Implement DAOs
-- [ ] Implement repositories
+- [x] Define Task and Project models
+- [x] Implement Room database
+- [x] Implement DAOs
+- [x] Implement repositories
 
 ## Phase 3 - Core features
 
