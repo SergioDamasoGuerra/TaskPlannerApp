@@ -81,3 +81,13 @@ Run unit tests (if applicable):
 - Report any validation that could not be performed.
 - Never claim that a feature was tested if it was not.
 
+### Testing strategy
+
+- Add focused tests for new business logic and data operations.
+- Prefer unit tests for ViewModels and validation logic.
+- Use instrumented tests for Room database behavior.
+- Do not create UI tests for every composable.
+- Avoid testing implementation details.
+- Keep tests simple, deterministic and maintainable.
+- Run relevant tests after implementing each feature.
+- Report which tests passed and which could not be executed.

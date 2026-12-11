@@ -17,8 +17,8 @@
 
 ## Phase 3 - Core features
 
-- [ ] Task list
-- [ ] Create task
+- [x] Task list
+- [x] Create task
 - [ ] Edit task
 - [ ] Delete task
 - [ ] Complete task
