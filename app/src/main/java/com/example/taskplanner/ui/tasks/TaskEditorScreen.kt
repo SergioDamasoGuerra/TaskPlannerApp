@@ -11,6 +11,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DatePicker
 import androidx.compose.material3.DatePickerDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -32,16 +33,33 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
 import com.example.taskplanner.R
 import com.example.taskplanner.data.local.TaskPriority
+import com.example.taskplanner.ui.components.ScreenMessage
 import java.time.LocalDate
 import java.util.concurrent.TimeUnit
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun CreateTaskScreen(
-    state: CreateTaskState,
+fun TaskEditorScreen(
+    state: TaskEditorState,
     onDraftChange: ((TaskDraft) -> TaskDraft) -> Unit,
     onSave: () -> Unit
 ) {
+    when (state.availability) {
+        TaskEditorAvailability.LOADING -> {
+            CircularProgressIndicator(modifier = Modifier.padding(24.dp))
+            return
+        }
+        TaskEditorAvailability.MISSING -> {
+            ScreenMessage(R.string.task_missing)
+            return
+        }
+        TaskEditorAvailability.LOAD_FAILED -> {
+            ScreenMessage(R.string.task_load_failed)
+            return
+        }
+        TaskEditorAvailability.READY -> Unit
+    }
+
     val draft = state.draft
     val enabled = !state.isSaving && !state.isSaved
     var showDatePicker by rememberSaveable { mutableStateOf(false) }
@@ -125,12 +143,12 @@ fun CreateTaskScreen(
                         }
                     }
                 ) {
-                    Text(stringResource(R.string.task_confirm_date))
+                    Text(stringResource(R.string.dialog_accept))
                 }
             },
             dismissButton = {
                 TextButton(onClick = { showDatePicker = false }) {
-                    Text(stringResource(R.string.task_cancel_date))
+                    Text(stringResource(R.string.dialog_cancel))
                 }
             }
         ) {

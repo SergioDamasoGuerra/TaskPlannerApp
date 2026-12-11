@@ -22,6 +22,9 @@ class TaskRepository(private val taskDao: TaskDao) {
 
     suspend fun update(task: TaskEntity) = taskDao.update(task)
 
+    suspend fun updateDetails(id: Long, details: TaskEntity) =
+        taskDao.updateDetails(id, details.title, details.description, details.priority, details.dueDate)
+
     suspend fun setCompleted(id: Long, isCompleted: Boolean) =
         taskDao.setCompleted(id, isCompleted)
 

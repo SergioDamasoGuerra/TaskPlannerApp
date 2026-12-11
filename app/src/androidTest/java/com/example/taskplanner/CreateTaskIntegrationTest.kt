@@ -10,7 +10,7 @@ import androidx.test.platform.app.InstrumentationRegistry
 import com.example.taskplanner.data.local.TaskPlannerDatabase
 import com.example.taskplanner.data.local.TaskPriority
 import com.example.taskplanner.data.repository.TaskRepository
-import com.example.taskplanner.ui.tasks.CreateTaskViewModel
+import com.example.taskplanner.ui.tasks.TaskEditorViewModel
 import com.example.taskplanner.ui.tasks.TaskListViewModel
 import java.time.LocalDate
 import kotlinx.coroutines.Dispatchers
@@ -36,10 +36,10 @@ class CreateTaskIntegrationTest {
                 val store = ViewModelStore()
                 val provider = ViewModelProvider.create(store, viewModelFactory {
                     initializer { TaskListViewModel(repository) }
-                    initializer { CreateTaskViewModel(repository) }
+                    initializer { TaskEditorViewModel(repository) }
                 })
                 val list = provider[TaskListViewModel::class]
-                val form = provider[CreateTaskViewModel::class]
+                val form = provider[TaskEditorViewModel::class]
 
                 try {
                     withTimeout(10_000) {

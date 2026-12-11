@@ -30,6 +30,19 @@ interface TaskDao {
     @Update
     suspend fun update(task: TaskEntity): Int
 
+    @Query("""
+        UPDATE tasks SET title = :title, description = :description,
+            priority = :priority, dueDate = :dueDate
+        WHERE id = :id
+    """)
+    suspend fun updateDetails(
+        id: Long,
+        title: String,
+        description: String?,
+        priority: TaskPriority,
+        dueDate: LocalDate?
+    ): Int
+
     @Query("UPDATE tasks SET isCompleted = :isCompleted WHERE id = :id")
     suspend fun setCompleted(id: Long, isCompleted: Boolean): Int
 

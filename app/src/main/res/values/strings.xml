@@ -7,6 +7,16 @@
     <string name="screen_calendar">Calendario</string>
     <string name="screen_settings">Ajustes</string>
     <string name="navigate_up">Volver</string>
+    <string name="screen_edit_task">Editar tarea</string>
+    <string name="task_edit">Editar</string>
+    <string name="task_delete">Eliminar</string>
+    <string name="task_delete_title">Eliminar tarea</string>
+    <string name="task_delete_confirmation">¿Quieres eliminar «%1$s»?</string>
+    <string name="task_missing">La tarea ya no existe.</string>
+    <string name="task_load_failed">No se pudo cargar la tarea.</string>
+    <string name="tasks_load_failed">No se pudieron cargar las tareas.</string>
+    <string name="task_delete_failed">No se pudo eliminar la tarea. Inténtalo de nuevo.</string>
+    <string name="task_completion_failed">No se pudo cambiar el estado de la tarea. Inténtalo de nuevo.</string>
     <string name="tasks_empty">Todavía no hay tareas.</string>
     <string name="task_title">Título</string>
     <string name="task_title_required">Escribe un título.</string>
@@ -20,8 +30,8 @@
     <string name="task_due_date_summary">Fecha límite: %1$s</string>
     <string name="task_pick_date">Elegir fecha</string>
     <string name="task_clear_date">Quitar fecha</string>
-    <string name="task_confirm_date">Aceptar</string>
-    <string name="task_cancel_date">Cancelar</string>
+    <string name="dialog_accept">Aceptar</string>
+    <string name="dialog_cancel">Cancelar</string>
     <string name="task_save">Guardar tarea</string>
     <string name="task_saving">Guardando…</string>
     <string name="task_save_failed">No se pudo guardar la tarea. Inténtalo de nuevo.</string>

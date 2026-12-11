@@ -19,9 +19,9 @@
 
 - [x] Task list
 - [x] Create task
-- [ ] Edit task
-- [ ] Delete task
-- [ ] Complete task
+- [x] Edit task
+- [x] Delete task
+- [x] Complete task
 - [ ] Project management
 
 ## Phase 4 - Additional features

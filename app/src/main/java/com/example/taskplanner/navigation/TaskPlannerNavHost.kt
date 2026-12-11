@@ -18,16 +18,18 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
+import androidx.navigation.navArgument
 import com.example.taskplanner.R
 import com.example.taskplanner.data.repository.TaskRepository
 import com.example.taskplanner.ui.components.ScreenLink
 import com.example.taskplanner.ui.components.ScreenMessage
-import com.example.taskplanner.ui.tasks.CreateTaskScreen
-import com.example.taskplanner.ui.tasks.CreateTaskViewModel
+import com.example.taskplanner.ui.tasks.TaskEditorScreen
+import com.example.taskplanner.ui.tasks.TaskEditorViewModel
 import com.example.taskplanner.ui.tasks.TaskListScreen
 import com.example.taskplanner.ui.tasks.TaskListViewModel
 
@@ -35,6 +37,7 @@ private enum class Destination(val route: String, @param:StringRes val title: In
     Dashboard("dashboard", R.string.screen_dashboard),
     Tasks("tasks", R.string.screen_tasks),
     TaskEditor("task-editor", R.string.screen_task_editor),
+    EditTask("task-editor/{taskId}", R.string.screen_edit_task),
     Projects("projects", R.string.screen_projects),
     Calendar("calendar", R.string.screen_calendar),
     Settings("settings", R.string.screen_settings)
@@ -87,23 +90,39 @@ fun TaskPlannerNavHost(taskRepository: TaskRepository) {
                 composable(Destination.Tasks.route) {
                     val taskListViewModel = viewModel { TaskListViewModel(taskRepository) }
                     val tasks by taskListViewModel.tasks.collectAsStateWithLifecycle()
-                    TaskListScreen(tasks = tasks, onCreateTask = {
-                        navController.navigate(Destination.TaskEditor.route) { launchSingleTop = true }
-                    })
+                    val actions by taskListViewModel.actions.collectAsStateWithLifecycle()
+                    TaskListScreen(
+                        tasks = tasks,
+                        actions = actions,
+                        onCreateTask = {
+                            navController.navigate(Destination.TaskEditor.route) { launchSingleTop = true }
+                        },
+                        onEditTask = { id ->
+                            val route = Destination.EditTask.route.replace("{taskId}", id.toString())
+                            navController.navigate(route) { launchSingleTop = true }
+                        },
+                        onDeleteTask = taskListViewModel::delete,
+                        onSetCompleted = taskListViewModel::setCompleted,
+                        onDismissError = taskListViewModel::dismissError
+                    )
                 }
                 composable(Destination.TaskEditor.route) { entry ->
-                    val createTaskViewModel = viewModel { CreateTaskViewModel(taskRepository) }
-                    val state by createTaskViewModel.state.collectAsStateWithLifecycle()
-                    LaunchedEffect(state.isSaved) {
-                        if (state.isSaved && navController.currentBackStackEntry == entry) {
-                            navController.popBackStack()
+                    TaskEditorRoute(taskRepository) {
+                        if (navController.currentBackStackEntry == entry) navController.popBackStack()
+                    }
+                }
+                composable(
+                    route = Destination.EditTask.route,
+                    arguments = listOf(navArgument("taskId") { type = NavType.LongType })
+                ) { entry ->
+                    val taskId = entry.arguments?.getLong("taskId")
+                    if (taskId == null) {
+                        ScreenMessage(R.string.task_missing)
+                    } else {
+                        TaskEditorRoute(taskRepository, taskId) {
+                            if (navController.currentBackStackEntry == entry) navController.popBackStack()
                         }
                     }
-                    CreateTaskScreen(
-                        state = state,
-                        onDraftChange = createTaskViewModel::updateDraft,
-                        onSave = createTaskViewModel::save
-                    )
                 }
                 composable(Destination.Projects.route) { ScreenMessage(R.string.projects_placeholder) }
                 composable(Destination.Calendar.route) { ScreenMessage(R.string.calendar_placeholder) }
@@ -111,4 +130,14 @@ fun TaskPlannerNavHost(taskRepository: TaskRepository) {
             }
         }
     }
+}
+
+@Composable
+private fun TaskEditorRoute(repository: TaskRepository, taskId: Long? = null, onSaved: () -> Unit) {
+    val editor = viewModel { TaskEditorViewModel(repository, taskId) }
+    val state by editor.state.collectAsStateWithLifecycle()
+    LaunchedEffect(state.isSaved) {
+        if (state.isSaved) onSaved()
+    }
+    TaskEditorScreen(state, editor::updateDraft, editor::save)
 }
