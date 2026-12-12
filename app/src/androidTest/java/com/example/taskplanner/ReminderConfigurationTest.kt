@@ -10,6 +10,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import com.example.taskplanner.data.local.ReminderOffset
 import com.example.taskplanner.data.local.ReminderSettings
+import com.example.taskplanner.data.local.TaskEntity
 import com.example.taskplanner.data.local.TaskPlannerDatabase
 import com.example.taskplanner.data.repository.NotificationPreferences
 import com.example.taskplanner.data.repository.ProjectRepository
@@ -91,9 +92,28 @@ class ReminderConfigurationTest {
 
     @Test
     fun createsAndEditsTaskReminderSettingsThroughTheEditor() {
-        val database = Room.inMemoryDatabaseBuilder(context, TaskPlannerDatabase::class.java).build()
+        val name = "reminders-${UUID.randomUUID()}.db"
         try {
-            runBlocking(Dispatchers.Main) {
+            val expected = saveAndEditReminderSettings(name)
+            val reopened = Room.databaseBuilder(context, TaskPlannerDatabase::class.java, name).build()
+            try {
+                runBlocking {
+                    withTimeout(10_000) {
+                        assertEquals(listOf(expected), reopened.taskDao().observeAll().first())
+                    }
+                }
+            } finally {
+                reopened.close()
+            }
+        } finally {
+            context.deleteDatabase(name)
+        }
+    }
+
+    private fun saveAndEditReminderSettings(name: String): TaskEntity {
+        val database = Room.databaseBuilder(context, TaskPlannerDatabase::class.java, name).build()
+        try {
+            return runBlocking(Dispatchers.Main) {
                 val store = ViewModelStore()
                 val tasks = TaskRepository(database.taskDao())
                 val projects = ProjectRepository(database.projectDao())
@@ -123,7 +143,9 @@ class ReminderConfigurationTest {
                         edit.updateDraft { it.copy(dueDate = null, reminders = secondSettings) }
                         edit.save()
                         edit.state.first { it.isSaved }
-                        assertEquals(created.copy(dueDate = null, reminders = secondSettings), tasks.observeAll().first().single())
+                        val edited = created.copy(dueDate = null, reminders = secondSettings)
+                        assertEquals(edited, tasks.observeAll().first().single())
+                        edited
                     }
                 } finally {
                     store.clear()

@@ -1,5 +1,6 @@
 package com.example.taskplanner
 
+import android.database.sqlite.SQLiteConstraintException
 import androidx.room.Room
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
@@ -15,11 +16,37 @@ import kotlinx.coroutines.flow.produceIn
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 
 @RunWith(AndroidJUnit4::class)
 class RoomPersistenceTest {
+    @Test
+    fun rejectsAssignmentToDeletedProjectWithoutPartiallyUpdatingTask() {
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        val database = Room.inMemoryDatabaseBuilder(context, TaskPlannerDatabase::class.java).build()
+        try {
+            val projects = ProjectRepository(database.projectDao())
+            val tasks = TaskRepository(database.taskDao())
+            runBlocking {
+                withTimeout(10_000) {
+                    val deletedProjectId = projects.create(ProjectEntity(name = "Proyecto eliminado"))
+                    val id = tasks.create(TaskEntity(title = "Original", projectId = deletedProjectId))
+                    projects.delete(deletedProjectId)
+
+                    val error = runCatching {
+                        tasks.updateDetails(id, TaskEntity(title = "Cambio inválido", projectId = deletedProjectId))
+                    }.exceptionOrNull()
+                    assertTrue("Expected a foreign-key constraint failure but got $error", error is SQLiteConstraintException)
+                    assertEquals(TaskEntity(title = "Original", id = id), tasks.observeById(id).first())
+                }
+            }
+        } finally {
+            database.close()
+        }
+    }
+
     @Test
     fun deletingProjectPublishesUnassignedTaskAndPreservesItsDueDate() {
         val context = InstrumentationRegistry.getInstrumentation().targetContext

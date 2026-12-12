@@ -33,7 +33,38 @@
 
 ## Phase 5 - Validation
 
-- [ ] Unit tests
-- [ ] Manual testing
+- [x] Unit tests
+
+    - [x] Add tests for uncovered critical logic where necessary.
+    - [x] Execute all existing unit tests.
+    - [x] Execute instrumented tests on an emulator or device.
+
+    Validation on 2026-12-12
+
+    - `.\gradlew.bat assembleDebug` built the debug APK successfully.
+    - `.\gradlew.bat testDebugUnitTest --rerun` passed 23 unit tests.
+    - `.\gradlew.bat connectedDebugAndroidTest` passed all 13 instrumented tests on the Pixel 6 emulator with Android 17. The first run ended early when the instrumentation process stopped. The full retry passed.
+    - Added coverage for reminder settings after reopening Room, rejecting stale project assignments without partial writes, and independent Android alarm identities when replacing or cancelling a reminder.
+
 - [ ] UI improvements
+
+    - [ ] Review visual consistency and spacing.
+    - [ ] Improve empty states, feedback and form usability.
+    - [ ] Verify the interface on the target device.
+
+- [ ] Manual testing
+
+    - [ ] Validate the complete task and project workflow.
+    - [ ] Check dashboard, calendar, search and filters.
+    - [ ] Verify notifications, persistence and relevant edge cases.
+    - [ ] Document test cases and results.
+
 - [ ] Final documentation
+
+    - [ ] Update README.md with final features, architecture and setup instructions.
+    - [ ] Add application screenshots.
+    - [ ] Document test results and known limitations.
+    - [ ] Complete the academic report (PDF).
+    - [ ] Document the use of Codex and the development process.
+    - [ ] Create the final Git tag or release.
+
