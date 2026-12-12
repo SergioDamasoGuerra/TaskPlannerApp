@@ -52,12 +52,14 @@ data class TaskEditorState(
 class TaskEditorViewModel(
     private val repository: TaskRepository,
     private val projectRepository: ProjectRepository,
-    private val taskId: Long? = null
+    private val taskId: Long? = null,
+    initialDueDate: LocalDate? = null
 ) : ViewModel() {
     private val mutableState = MutableStateFlow(
         TaskEditorState(
             availability = if (taskId == null) TaskEditorAvailability.READY
-            else TaskEditorAvailability.LOADING
+            else TaskEditorAvailability.LOADING,
+            draft = TaskDraft(dueDate = initialDueDate)
         )
     )
     val state = mutableState.asStateFlow()

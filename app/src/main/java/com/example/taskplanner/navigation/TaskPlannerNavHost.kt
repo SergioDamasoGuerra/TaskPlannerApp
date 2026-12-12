@@ -26,6 +26,8 @@ import androidx.navigation.navArgument
 import com.example.taskplanner.R
 import com.example.taskplanner.data.repository.ProjectRepository
 import com.example.taskplanner.data.repository.TaskRepository
+import com.example.taskplanner.ui.calendar.CalendarScreen
+import com.example.taskplanner.ui.calendar.CalendarViewModel
 import com.example.taskplanner.ui.components.ScreenLink
 import com.example.taskplanner.ui.components.ScreenMessage
 import com.example.taskplanner.ui.dashboard.DashboardScreen
@@ -36,11 +38,15 @@ import com.example.taskplanner.ui.tasks.TaskEditorScreen
 import com.example.taskplanner.ui.tasks.TaskEditorViewModel
 import com.example.taskplanner.ui.tasks.TaskListScreen
 import com.example.taskplanner.ui.tasks.TaskListViewModel
+import java.time.LocalDate
+
+private const val taskEditorRoute = "task-editor"
+private const val dueDateArgument = "dueDate"
 
 private enum class Destination(val route: String, @param:StringRes val title: Int) {
     Dashboard("dashboard", R.string.screen_dashboard),
     Tasks("tasks", R.string.screen_tasks),
-    TaskEditor("task-editor", R.string.screen_task_editor),
+    TaskEditor("$taskEditorRoute?$dueDateArgument={$dueDateArgument}", R.string.screen_task_editor),
     EditTask("task-editor/{taskId}", R.string.screen_edit_task),
     Projects("projects", R.string.screen_projects),
     Calendar("calendar", R.string.screen_calendar),
@@ -108,7 +114,7 @@ fun TaskPlannerNavHost(taskRepository: TaskRepository, projectRepository: Projec
                         onSelectProject = taskListViewModel::selectProject,
                         actions = actions,
                         onCreateTask = {
-                            navController.navigate(Destination.TaskEditor.route) { launchSingleTop = true }
+                            navController.navigate(taskEditorRoute) { launchSingleTop = true }
                         },
                         onEditTask = openTask,
                         onDeleteTask = taskListViewModel::delete,
@@ -116,8 +122,16 @@ fun TaskPlannerNavHost(taskRepository: TaskRepository, projectRepository: Projec
                         onDismissError = taskListViewModel::dismissError
                     )
                 }
-                composable(Destination.TaskEditor.route) { entry ->
-                    TaskEditorRoute(taskRepository, projectRepository) {
+                composable(
+                    route = Destination.TaskEditor.route,
+                    arguments = listOf(navArgument(dueDateArgument) {
+                        type = NavType.StringType
+                        nullable = true
+                        defaultValue = null
+                    })
+                ) { entry ->
+                    val dueDate = entry.arguments?.getString(dueDateArgument)?.let(LocalDate::parse)
+                    TaskEditorRoute(taskRepository, projectRepository, initialDueDate = dueDate) {
                         if (navController.currentBackStackEntry == entry) navController.popBackStack()
                     }
                 }
@@ -139,7 +153,21 @@ fun TaskPlannerNavHost(taskRepository: TaskRepository, projectRepository: Projec
                     val state by projects.state.collectAsStateWithLifecycle()
                     ProjectListScreen(state, projects)
                 }
-                composable(Destination.Calendar.route) { ScreenMessage(R.string.calendar_placeholder) }
+                composable(Destination.Calendar.route) {
+                    val calendar = viewModel { CalendarViewModel(taskRepository) }
+                    val state by calendar.state.collectAsStateWithLifecycle()
+                    CalendarScreen(
+                        state = state,
+                        onMoveMonth = calendar::moveMonth,
+                        onSelectDate = calendar::selectDate,
+                        onOpenTask = openTask,
+                        onCreateTask = { date ->
+                            navController.navigate("$taskEditorRoute?$dueDateArgument=$date") {
+                                launchSingleTop = true
+                            }
+                        }
+                    )
+                }
                 composable(Destination.Settings.route) { ScreenMessage(R.string.settings_placeholder) }
             }
         }
@@ -151,9 +179,10 @@ private fun TaskEditorRoute(
     repository: TaskRepository,
     projectRepository: ProjectRepository,
     taskId: Long? = null,
+    initialDueDate: LocalDate? = null,
     onSaved: () -> Unit
 ) {
-    val editor = viewModel { TaskEditorViewModel(repository, projectRepository, taskId) }
+    val editor = viewModel { TaskEditorViewModel(repository, projectRepository, taskId, initialDueDate) }
     val state by editor.state.collectAsStateWithLifecycle()
     LaunchedEffect(state.isSaved) {
         if (state.isSaved) onSaved()
