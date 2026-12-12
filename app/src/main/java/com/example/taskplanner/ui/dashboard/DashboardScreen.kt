@@ -12,6 +12,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.MaterialTheme
@@ -23,6 +24,7 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.example.taskplanner.R
+import com.example.taskplanner.ui.components.ScreenMessage
 import com.example.taskplanner.data.local.TaskEntity
 import com.example.taskplanner.data.local.TaskPriority
 import com.example.taskplanner.ui.tasks.formatTaskDate
@@ -42,7 +44,7 @@ fun DashboardScreen(
         item { navigation() }
         when (state) {
             DashboardState.Loading -> item { CircularProgressIndicator() }
-            DashboardState.LoadFailed -> item { Text(stringResource(R.string.tasks_load_failed)) }
+            DashboardState.LoadFailed -> item { ScreenMessage(R.string.tasks_load_failed, isError = true) }
             is DashboardState.Ready -> {
                 val summary = state.summary
                 item {
@@ -52,7 +54,7 @@ fun DashboardScreen(
                     }
                 }
                 if (summary.pendingCount == 0 && summary.completedCount == 0) {
-                    item { Text(stringResource(R.string.tasks_empty)) }
+                    item { ScreenMessage(R.string.tasks_empty) }
                 } else {
                     item { PrioritySummary(summary.countsByPriority) }
                     deadlineSection(R.string.dashboard_overdue, R.string.dashboard_no_overdue, summary.overdue, onOpenTask)
@@ -65,8 +67,11 @@ fun DashboardScreen(
 
 @Composable
 private fun CountCard(@StringRes label: Int, count: Int, modifier: Modifier = Modifier) {
-    Card(modifier = modifier) {
-        Column(modifier = Modifier.padding(12.dp)) {
+    Card(
+        modifier = modifier,
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.secondaryContainer)
+    ) {
+        Column(modifier = Modifier.padding(16.dp)) {
             Text(stringResource(label), style = MaterialTheme.typography.titleSmall)
             Text(count.toString(), style = MaterialTheme.typography.headlineMedium)
         }
@@ -77,7 +82,7 @@ private fun CountCard(@StringRes label: Int, count: Int, modifier: Modifier = Mo
 private fun PrioritySummary(counts: Map<TaskPriority, Int>) {
     Card(modifier = Modifier.fillMaxWidth()) {
         Column(
-            modifier = Modifier.padding(12.dp),
+            modifier = Modifier.padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(4.dp)
         ) {
             DashboardHeading(R.string.dashboard_by_priority)
@@ -102,7 +107,7 @@ private fun LazyListScope.deadlineSection(
 ) {
     item { DashboardHeading(title) }
     if (tasks.isEmpty()) {
-        item { Text(stringResource(emptyMessage)) }
+        item { ScreenMessage(emptyMessage) }
     } else {
         items(tasks, key = { it.id }) { task ->
             Card(onClick = { onOpenTask(task.id) }, modifier = Modifier.fillMaxWidth()) {

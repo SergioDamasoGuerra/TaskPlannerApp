@@ -46,11 +46,15 @@
     - `.\gradlew.bat connectedDebugAndroidTest` passed all 13 instrumented tests on the Pixel 6 emulator with Android 17. The first run ended early when the instrumentation process stopped. The full retry passed.
     - Added coverage for reminder settings after reopening Room, rejecting stale project assignments without partial writes, and independent Android alarm identities when replacing or cancelling a reminder.
 
-- [ ] UI improvements
+- [x] UI improvements
 
-    - [ ] Review visual consistency and spacing.
-    - [ ] Improve empty states, feedback and form usability.
-    - [ ] Verify the interface on the target device.
+    - [x] Review visual consistency and spacing.
+    - [x] Improve empty states, feedback and form usability.
+    - [x] Verify the interface on the target device.
+
+    Arranged Dashboard shortcuts in two columns and made its counts more prominent. Standardized empty states, error feedback and delete actions across the relevant screens. Kept the task editor save action in a fixed footer, brought the invalid title into view, and improved the project dialog's scroll behavior. Improved calendar weekday labels and the Settings switch target.
+
+    The debug build and 23 unit tests passed. All 13 instrumented tests passed on the Pixel 6 emulator with Android 17 after an interrupted run. Reviewed the five main screens, the filters dialog, task title validation and the project form on that emulator. Gboard used floating mode during the visual check. The full functional walkthrough belongs to Manual testing.
 
 - [ ] Manual testing
 

@@ -21,6 +21,7 @@ import androidx.compose.material3.Card
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedCard
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -38,6 +39,7 @@ import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.example.taskplanner.R
+import com.example.taskplanner.ui.components.ScreenMessage
 import com.example.taskplanner.ui.tasks.formatTaskDate
 import java.time.DayOfWeek
 import java.time.LocalDate
@@ -64,7 +66,11 @@ fun CalendarScreen(
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         item {
-            MonthGrid(state, onMoveMonth, onSelectDate)
+            OutlinedCard(modifier = Modifier.fillMaxWidth()) {
+                Column(modifier = Modifier.padding(vertical = 8.dp)) {
+                    MonthGrid(state, onMoveMonth, onSelectDate)
+                }
+            }
         }
         item {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -79,9 +85,9 @@ fun CalendarScreen(
             }
         }
         when {
-            state.loadFailed -> item { Text(stringResource(R.string.tasks_load_failed)) }
+            state.loadFailed -> item { ScreenMessage(R.string.tasks_load_failed, isError = true) }
             state.isLoading -> item { CircularProgressIndicator() }
-            selectedTasks.isEmpty() -> item { Text(stringResource(R.string.calendar_no_tasks)) }
+            selectedTasks.isEmpty() -> item { ScreenMessage(R.string.calendar_no_tasks) }
             else -> items(selectedTasks, key = { it.id }) { task ->
                 Card(onClick = { onOpenTask(task.id) }, modifier = Modifier.fillMaxWidth()) {
                     ListItem(
@@ -122,7 +128,7 @@ private fun MonthGrid(
                 Text(
                     text = label,
                     modifier = Modifier.weight(1f),
-                    style = MaterialTheme.typography.labelSmall,
+                    style = MaterialTheme.typography.labelMedium,
                     textAlign = TextAlign.Center
                 )
             }

@@ -3,6 +3,7 @@ package com.example.taskplanner.ui.tasks
 import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
@@ -35,6 +36,7 @@ import androidx.compose.ui.unit.dp
 import com.example.taskplanner.R
 import com.example.taskplanner.data.local.TaskEntity
 import com.example.taskplanner.data.local.TaskPriority
+import com.example.taskplanner.ui.components.DeleteButton
 import com.example.taskplanner.ui.components.ScreenMessage
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
@@ -76,7 +78,7 @@ fun TaskListScreen(
                     singleLine = true,
                     label = { Text(stringResource(R.string.tasks_search)) }
                 )
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     FilterChip(
                         selected = filters.hasFilters,
                         onClick = { showFilters = true },
@@ -92,12 +94,13 @@ fun TaskListScreen(
         }
 
         when {
-            actions.loadFailed -> ScreenMessage(R.string.tasks_load_failed)
+            actions.loadFailed -> ScreenMessage(R.string.tasks_load_failed, Modifier.padding(16.dp), isError = true)
             tasks == null -> CircularProgressIndicator(
                 modifier = Modifier.align(Alignment.CenterHorizontally).padding(24.dp)
             )
             tasks.isEmpty() -> ScreenMessage(
-                if (filters.isActive) R.string.tasks_no_results else R.string.tasks_empty
+                if (filters.isActive) R.string.tasks_no_results else R.string.tasks_empty,
+                Modifier.padding(16.dp)
             )
             else -> LazyColumn(
                 modifier = Modifier.fillMaxWidth().weight(1f),
@@ -126,10 +129,10 @@ fun TaskListScreen(
             title = { Text(stringResource(R.string.task_delete_title)) },
             text = { Text(stringResource(R.string.task_delete_confirmation, deleteCandidate.title)) },
             confirmButton = {
-                TextButton(onClick = {
+                DeleteButton(onClick = {
                     deleteCandidateId = null
                     onDeleteTask(deleteCandidate.id)
-                }) { Text(stringResource(R.string.action_delete)) }
+                })
             },
             dismissButton = {
                 TextButton(onClick = { deleteCandidateId = null }) {
@@ -199,13 +202,11 @@ private fun TaskCard(
                     style = MaterialTheme.typography.bodySmall
                 )
             }
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 TextButton(onClick = onEdit, enabled = enabled) {
                     Text(stringResource(R.string.action_edit))
                 }
-                TextButton(onClick = onDelete, enabled = enabled) {
-                    Text(stringResource(R.string.action_delete), color = MaterialTheme.colorScheme.error)
-                }
+                DeleteButton(onClick = onDelete, enabled = enabled)
             }
         }
     }

@@ -1,7 +1,9 @@
 package com.example.taskplanner.navigation
 
 import androidx.annotation.StringRes
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -15,6 +17,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavType
@@ -107,7 +110,7 @@ fun TaskPlannerNavHost(
             )
         }
     ) { innerPadding ->
-        Surface(modifier = Modifier.fillMaxSize().padding(innerPadding)) {
+        Surface(modifier = Modifier.fillMaxSize().padding(innerPadding).consumeWindowInsets(innerPadding)) {
             NavHost(
                 navController = navController,
                 startDestination = Destination.Dashboard.route,
@@ -117,9 +120,13 @@ fun TaskPlannerNavHost(
                     val dashboard = viewModel { DashboardViewModel(taskRepository) }
                     val state by dashboard.state.collectAsStateWithLifecycle()
                     DashboardScreen(state = state, onOpenTask = openTask) {
-                        FlowRow {
+                        FlowRow(
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            verticalArrangement = Arrangement.spacedBy(4.dp),
+                            maxItemsInEachRow = 2
+                        ) {
                             dashboardLinks.forEach { destination ->
-                                ScreenLink(destination.title, modifier = Modifier) {
+                                ScreenLink(destination.title, modifier = Modifier.weight(1f)) {
                                     navController.navigate(destination.route) { launchSingleTop = true }
                                 }
                             }

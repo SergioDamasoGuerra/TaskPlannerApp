@@ -3,7 +3,10 @@ package com.example.taskplanner.ui.projects
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -21,8 +24,10 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
 import com.example.taskplanner.R
+import com.example.taskplanner.ui.components.DeleteButton
 import com.example.taskplanner.ui.components.ScreenMessage
 
 @Composable
@@ -45,13 +50,13 @@ fun ProjectListScreen(state: ProjectListState, viewModel: ProjectListViewModel) 
         }
 
         if (errorMessage != null && state.draft == null && state.pendingDeletion == null) {
-            ScreenMessage(errorMessage)
+            ScreenMessage(errorMessage, Modifier.padding(horizontal = 16.dp, vertical = 8.dp), isError = true)
         }
         when {
             projects == null && errorMessage == null -> CircularProgressIndicator(
                 modifier = Modifier.align(Alignment.CenterHorizontally).padding(24.dp)
             )
-            projects?.isEmpty() == true -> ScreenMessage(R.string.projects_empty)
+            projects?.isEmpty() == true -> ScreenMessage(R.string.projects_empty, Modifier.padding(16.dp))
             projects != null -> LazyColumn(
                 modifier = Modifier.fillMaxWidth().weight(1f),
                 contentPadding = PaddingValues(16.dp),
@@ -61,13 +66,14 @@ fun ProjectListScreen(state: ProjectListState, viewModel: ProjectListViewModel) 
                     Card(modifier = Modifier.fillMaxWidth()) {
                         Column(modifier = Modifier.padding(16.dp)) {
                             Text(project.name, style = MaterialTheme.typography.titleMedium)
-                            Row {
+                            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                 TextButton(onClick = { viewModel.openEditor(project) }, enabled = !state.isWorking) {
                                     Text(stringResource(R.string.action_edit))
                                 }
-                                TextButton(onClick = { viewModel.requestDeletion(project) }, enabled = !state.isWorking) {
-                                    Text(stringResource(R.string.action_delete))
-                                }
+                                DeleteButton(
+                                    onClick = { viewModel.requestDeletion(project) },
+                                    enabled = !state.isWorking
+                                )
                             }
                         }
                     }
@@ -81,12 +87,16 @@ fun ProjectListScreen(state: ProjectListState, viewModel: ProjectListViewModel) 
             onDismissRequest = viewModel::dismissDialog,
             title = { Text(stringResource(if (draft.id == null) R.string.project_new else R.string.project_edit)) },
             text = {
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Column(
+                    modifier = Modifier.verticalScroll(rememberScrollState()),
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
                     OutlinedTextField(
                         value = draft.name,
                         onValueChange = viewModel::changeName,
                         modifier = Modifier.fillMaxWidth(),
                         singleLine = true,
+                        keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
                         label = { Text(stringResource(R.string.project_name)) },
                         enabled = !state.isWorking,
                         isError = state.showNameError,
@@ -95,7 +105,7 @@ fun ProjectListScreen(state: ProjectListState, viewModel: ProjectListViewModel) 
                         } else null
                     )
                     if (errorMessage != null) {
-                        Text(stringResource(errorMessage), color = MaterialTheme.colorScheme.error)
+                        ScreenMessage(errorMessage, isError = true)
                     }
                 }
             },
@@ -117,17 +127,18 @@ fun ProjectListScreen(state: ProjectListState, viewModel: ProjectListViewModel) 
             onDismissRequest = viewModel::dismissDialog,
             title = { Text(stringResource(R.string.project_delete_title)) },
             text = {
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Column(
+                    modifier = Modifier.verticalScroll(rememberScrollState()),
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
                     Text(stringResource(R.string.project_delete_confirmation, project.name))
                     if (errorMessage != null) {
-                        Text(stringResource(errorMessage), color = MaterialTheme.colorScheme.error)
+                        ScreenMessage(errorMessage, isError = true)
                     }
                 }
             },
             confirmButton = {
-                TextButton(onClick = viewModel::confirmDeletion, enabled = !state.isWorking) {
-                    Text(stringResource(R.string.action_delete))
-                }
+                DeleteButton(onClick = viewModel::confirmDeletion, enabled = !state.isWorking)
             },
             dismissButton = {
                 TextButton(onClick = viewModel::dismissDialog, enabled = !state.isWorking) {
