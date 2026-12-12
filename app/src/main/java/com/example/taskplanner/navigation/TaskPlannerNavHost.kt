@@ -111,7 +111,7 @@ fun TaskPlannerNavHost(taskRepository: TaskRepository, projectRepository: Projec
                     val actions by taskListViewModel.actions.collectAsStateWithLifecycle()
                     TaskListScreen(
                         content = content,
-                        onSelectProject = taskListViewModel::selectProject,
+                        onChangeFilters = taskListViewModel::updateFilters,
                         actions = actions,
                         onCreateTask = {
                             navController.navigate(taskEditorRoute) { launchSingleTop = true }

@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -16,7 +17,9 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -32,7 +35,6 @@ import androidx.compose.ui.unit.dp
 import com.example.taskplanner.R
 import com.example.taskplanner.data.local.TaskEntity
 import com.example.taskplanner.data.local.TaskPriority
-import com.example.taskplanner.ui.components.ProjectPicker
 import com.example.taskplanner.ui.components.ScreenMessage
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
@@ -44,18 +46,20 @@ fun TaskListScreen(
     content: TaskListContent,
     actions: TaskListActions,
     onCreateTask: () -> Unit,
-    onSelectProject: (Long?) -> Unit,
+    onChangeFilters: ((TaskFilters) -> TaskFilters) -> Unit,
     onEditTask: (Long) -> Unit,
     onDeleteTask: (Long) -> Unit,
     onSetCompleted: (Long, Boolean) -> Unit,
     onDismissError: () -> Unit
 ) {
     val tasks = content.tasks
+    val filters = content.filters
+    var showFilters by rememberSaveable { mutableStateOf(false) }
     val projectNames = content.projects.orEmpty().associate { it.id to it.name }
     var deleteCandidateId by rememberSaveable { mutableStateOf<Long?>(null) }
     val deleteCandidate = tasks?.find { it.id == deleteCandidateId }
 
-    Column(modifier = Modifier.fillMaxSize()) {
+    Column(modifier = Modifier.fillMaxSize().imePadding()) {
         Button(
             onClick = onCreateTask,
             modifier = Modifier.align(Alignment.End).padding(horizontal = 16.dp, vertical = 8.dp)
@@ -63,15 +67,28 @@ fun TaskListScreen(
             Text(stringResource(R.string.screen_task_editor))
         }
 
-        if (!actions.loadFailed && !content.projects.isNullOrEmpty()) {
-            ProjectPicker(
-                label = stringResource(R.string.tasks_project_filter),
-                noneLabel = stringResource(R.string.tasks_all_projects),
-                projects = content.projects,
-                selectedId = content.selectedProjectId,
-                onSelect = onSelectProject,
-                modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp)
-            )
+        if (!actions.loadFailed && tasks != null) {
+            Column(modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp)) {
+                OutlinedTextField(
+                    value = filters.query,
+                    onValueChange = { query -> onChangeFilters { it.copy(query = query) } },
+                    modifier = Modifier.fillMaxWidth(),
+                    singleLine = true,
+                    label = { Text(stringResource(R.string.tasks_search)) }
+                )
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    FilterChip(
+                        selected = filters.hasFilters,
+                        onClick = { showFilters = true },
+                        label = { Text(stringResource(R.string.tasks_filters)) }
+                    )
+                    if (filters.query.isNotEmpty() || filters.hasFilters) {
+                        TextButton(onClick = { onChangeFilters { TaskFilters() } }) {
+                            Text(stringResource(R.string.tasks_clear_filters))
+                        }
+                    }
+                }
+            }
         }
 
         when {
@@ -80,7 +97,7 @@ fun TaskListScreen(
                 modifier = Modifier.align(Alignment.CenterHorizontally).padding(24.dp)
             )
             tasks.isEmpty() -> ScreenMessage(
-                if (content.selectedProjectId == null) R.string.tasks_empty else R.string.tasks_project_empty
+                if (filters.isActive) R.string.tasks_no_results else R.string.tasks_empty
             )
             else -> LazyColumn(
                 modifier = Modifier.fillMaxWidth().weight(1f),
@@ -99,6 +116,9 @@ fun TaskListScreen(
                 }
             }
         }
+    }
+    if (showFilters) {
+        TaskFilterDialog(filters, content.projects.orEmpty(), onChangeFilters) { showFilters = false }
     }
     if (deleteCandidate != null) {
         AlertDialog(

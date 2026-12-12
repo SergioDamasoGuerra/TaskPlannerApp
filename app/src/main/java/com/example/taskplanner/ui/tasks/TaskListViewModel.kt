@@ -6,6 +6,7 @@ import com.example.taskplanner.data.local.ProjectEntity
 import com.example.taskplanner.data.local.TaskEntity
 import com.example.taskplanner.data.repository.ProjectRepository
 import com.example.taskplanner.data.repository.TaskRepository
+import com.example.taskplanner.ui.components.localDates
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -29,7 +30,7 @@ data class TaskListActions(
 data class TaskListContent(
     val tasks: List<TaskEntity>? = null,
     val projects: List<ProjectEntity>? = null,
-    val selectedProjectId: Long? = null
+    val filters: TaskFilters = TaskFilters()
 )
 
 class TaskListViewModel(
@@ -39,15 +40,20 @@ class TaskListViewModel(
     private val mutableActions = MutableStateFlow(TaskListActions())
     val actions = mutableActions.asStateFlow()
 
-    private val selectedProjectId = MutableStateFlow<Long?>(null)
+    private val filters = MutableStateFlow(TaskFilters())
     val content: StateFlow<TaskListContent> = combine(
-        repository.observeAll(), projectRepository.observeAll(), selectedProjectId
-    ) { tasks, projects, requestedId ->
-        val activeProjectId = requestedId?.takeIf { id -> projects.any { it.id == id } }
+        repository.observeAll(), projectRepository.observeAll(), filters, localDates()
+    ) { tasks, projects, requestedFilters, today ->
+        val project = requestedFilters.project
+        val activeFilters = if (project is TaskProjectFilter.Assigned && projects.none { it.id == project.id }) {
+            requestedFilters.copy(project = TaskProjectFilter.All)
+        } else {
+            requestedFilters
+        }
         TaskListContent(
-            tasks = if (activeProjectId == null) tasks else tasks.filter { it.projectId == activeProjectId },
+            tasks = filterTasks(tasks, activeFilters, today),
             projects = projects,
-            selectedProjectId = activeProjectId
+            filters = activeFilters
         )
     }.onEach {
         if (mutableActions.value.loadFailed) mutableActions.update { it.copy(loadFailed = false) }
@@ -59,8 +65,8 @@ class TaskListViewModel(
         initialValue = TaskListContent()
     )
 
-    fun selectProject(id: Long?) {
-        selectedProjectId.value = id
+    fun updateFilters(transform: (TaskFilters) -> TaskFilters) {
+        filters.update(transform)
     }
 
     fun delete(id: Long) = performTaskAction(id, TaskActionError.DELETE_FAILED) {

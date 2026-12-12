@@ -14,6 +14,7 @@ import com.example.taskplanner.ui.projects.ProjectListViewModel
 import com.example.taskplanner.ui.tasks.TaskEditorAvailability
 import com.example.taskplanner.ui.tasks.TaskEditorViewModel
 import com.example.taskplanner.ui.tasks.TaskListViewModel
+import com.example.taskplanner.ui.tasks.TaskProjectFilter
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
@@ -91,8 +92,9 @@ class ProjectManagementIntegrationTest {
                 val task = taskList.content.first { it.tasks?.size == 1 }.tasks.orEmpty().single()
                 assertEquals(work.id, task.projectId)
 
-                taskList.selectProject(personal.id)
-                taskList.content.first { it.selectedProjectId == personal.id && it.tasks?.isEmpty() == true }
+                val projectFilter = TaskProjectFilter.Assigned(personal.id)
+                taskList.updateFilters { it.copy(project = projectFilter) }
+                taskList.content.first { it.filters.project == projectFilter && it.tasks?.isEmpty() == true }
 
                 val editor = ViewModelProvider.create(store, viewModelFactory {
                     initializer { TaskEditorViewModel(tasks, projects, task.id) }
@@ -104,14 +106,14 @@ class ProjectManagementIntegrationTest {
                 editor.updateDraft { it.copy(projectId = personal.id) }
                 editor.save()
                 val reassigned = taskList.content.first {
-                    it.selectedProjectId == personal.id && it.tasks?.size == 1
+                    it.filters.project == projectFilter && it.tasks?.size == 1
                 }.tasks.orEmpty().single()
                 assertEquals(task.copy(projectId = personal.id), reassigned)
 
                 projectList.requestDeletion(personal)
                 projectList.confirmDeletion()
                 val afterDeletion = taskList.content.first {
-                    it.selectedProjectId == null && it.projects?.size == 1 &&
+                    it.filters.project == TaskProjectFilter.All && it.projects?.size == 1 &&
                         it.tasks?.singleOrNull()?.projectId == null && it.tasks?.size == 1
                 }
                 val unassigned = afterDeletion.tasks.orEmpty().single()
