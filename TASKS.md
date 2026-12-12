@@ -56,12 +56,23 @@
 
     The debug build and 23 unit tests passed. All 13 instrumented tests passed on the Pixel 6 emulator with Android 17 after an interrupted run. Reviewed the five main screens, the filters dialog, task title validation and the project form on that emulator. Gboard used floating mode during the visual check. The full functional walkthrough belongs to Manual testing.
 
-- [ ] Manual testing
+- [x] Manual testing
 
-    - [ ] Validate the complete task and project workflow.
-    - [ ] Check dashboard, calendar, search and filters.
-    - [ ] Verify notifications, persistence and relevant edge cases.
-    - [ ] Document test cases and results.
+    - [x] Validate the complete task and project workflow.
+    - [x] Check dashboard, calendar, search and filters.
+    - [x] Verify notifications, persistence and relevant edge cases.
+    - [x] Document test cases and results.
+
+  Validation on 2026-12-12
+
+  - Device: Pixel 6 emulator (Android 17).
+  - Task and project CRUD: PASS.
+  - Dashboard and calendar: PASS.
+  - Search and filters: PASS.
+  - Notifications and reminders: PASS.
+  - Data persistence: PASS.
+  - Empty states and navigation: PASS.
+  - Issues found: None.
 
 - [ ] Final documentation
 
