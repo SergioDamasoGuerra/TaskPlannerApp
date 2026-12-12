@@ -118,6 +118,14 @@ fun TaskEditorScreen(
             }
         }
 
+        if (draft.dueDate != null) {
+            TaskReminderFields(
+                settings = draft.reminders,
+                onChange = { change -> onDraftChange { it.copy(reminders = change(it.reminders)) } },
+                enabled = enabled
+            )
+        }
+
         if (state.projectsLoadFailed) {
             Text(stringResource(R.string.projects_load_failed), color = MaterialTheme.colorScheme.error)
         } else {

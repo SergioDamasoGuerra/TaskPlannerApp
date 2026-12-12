@@ -29,7 +29,7 @@
 - [x] Dashboard
 - [x] Calendar
 - [x] Search and filters
-- [ ] Notifications
+- [x] Notifications
 
 ## Phase 5 - Validation
 

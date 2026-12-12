@@ -24,8 +24,10 @@ import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import com.example.taskplanner.R
+import com.example.taskplanner.data.repository.NotificationPreferences
 import com.example.taskplanner.data.repository.ProjectRepository
 import com.example.taskplanner.data.repository.TaskRepository
+import com.example.taskplanner.notifications.TaskNotifications
 import com.example.taskplanner.ui.calendar.CalendarScreen
 import com.example.taskplanner.ui.calendar.CalendarViewModel
 import com.example.taskplanner.ui.components.ScreenLink
@@ -34,11 +36,14 @@ import com.example.taskplanner.ui.dashboard.DashboardScreen
 import com.example.taskplanner.ui.dashboard.DashboardViewModel
 import com.example.taskplanner.ui.projects.ProjectListScreen
 import com.example.taskplanner.ui.projects.ProjectListViewModel
+import com.example.taskplanner.ui.settings.NotificationSettingsScreen
+import com.example.taskplanner.ui.settings.NotificationSettingsViewModel
 import com.example.taskplanner.ui.tasks.TaskEditorScreen
 import com.example.taskplanner.ui.tasks.TaskEditorViewModel
 import com.example.taskplanner.ui.tasks.TaskListScreen
 import com.example.taskplanner.ui.tasks.TaskListViewModel
 import java.time.LocalDate
+import kotlinx.coroutines.flow.first
 
 private const val taskEditorRoute = "task-editor"
 private const val dueDateArgument = "dueDate"
@@ -62,11 +67,27 @@ private val dashboardLinks = listOf(
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun TaskPlannerNavHost(taskRepository: TaskRepository, projectRepository: ProjectRepository) {
+fun TaskPlannerNavHost(
+    taskRepository: TaskRepository,
+    projectRepository: ProjectRepository,
+    notificationPreferences: NotificationPreferences,
+    taskNotifications: TaskNotifications,
+    requestedTaskId: Long?,
+    onTaskRequestHandled: (Long) -> Unit
+) {
     val navController = rememberNavController()
     val openTask: (Long) -> Unit = { id ->
-        val route = Destination.EditTask.route.replace("{taskId}", id.toString())
-        navController.navigate(route) { launchSingleTop = true }
+        val entry = navController.currentBackStackEntry
+        if (entry?.destination?.route != Destination.EditTask.route || entry.arguments?.getLong("taskId") != id) {
+            navController.navigate(Destination.EditTask.route.replace("{taskId}", id.toString()))
+        }
+    }
+    LaunchedEffect(requestedTaskId) {
+        if (requestedTaskId != null) {
+            navController.currentBackStackEntryFlow.first()
+            openTask(requestedTaskId)
+            onTaskRequestHandled(requestedTaskId)
+        }
     }
     val currentRoute = navController.currentBackStackEntryAsState().value?.destination?.route
     val currentDestination = Destination.entries.firstOrNull { it.route == currentRoute }
@@ -168,7 +189,11 @@ fun TaskPlannerNavHost(taskRepository: TaskRepository, projectRepository: Projec
                         }
                     )
                 }
-                composable(Destination.Settings.route) { ScreenMessage(R.string.settings_placeholder) }
+                composable(Destination.Settings.route) {
+                    val settings = viewModel { NotificationSettingsViewModel(notificationPreferences) }
+                    val state by settings.state.collectAsStateWithLifecycle()
+                    NotificationSettingsScreen(state, taskNotifications, settings::setEnabled)
+                }
             }
         }
     }

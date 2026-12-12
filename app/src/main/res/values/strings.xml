@@ -77,5 +77,23 @@
     <string name="calendar_no_tasks">No hay tareas con fecha límite para este día.</string>
     <string name="calendar_task_completed">Completada</string>
     <string name="calendar_task_pending">Pendiente</string>
-    <string name="settings_placeholder">Los ajustes estarán disponibles más adelante.</string>
+    <string name="notifications_global">Notificaciones de tareas</string>
+    <string name="notifications_settings_error">No se pudo acceder a los ajustes de notificaciones.</string>
+    <string name="notifications_test">Enviar notificación de prueba</string>
+    <string name="notifications_channel">Recordatorios de tareas</string>
+    <string name="notifications_test_title">Notificación de prueba</string>
+    <string name="notifications_test_message">TaskPlanner puede mostrar recordatorios en este dispositivo.</string>
+    <string name="notifications_test_sent">Notificación de prueba enviada.</string>
+    <string name="notifications_permission_required">Concede el permiso de notificaciones a TaskPlanner en los ajustes de Android.</string>
+    <string name="notifications_blocked">Las notificaciones de TaskPlanner o su canal de recordatorios están bloqueados en Android.</string>
+    <string name="task_reminders">Recordatorios de esta tarea</string>
+    <string name="reminder_time_summary">Hora del aviso: %1$s</string>
+    <string name="reminder_time_title">Hora del recordatorio (24 h)</string>
+    <string name="reminder_hour">Hora</string>
+    <string name="reminder_minute">Minutos</string>
+    <string name="reminder_due_day">El día del vencimiento</string>
+    <plurals name="reminder_days_before">
+        <item quantity="one">%d día antes</item>
+        <item quantity="other">%d días antes</item>
+    </plurals>
 </resources>

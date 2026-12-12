@@ -32,7 +32,9 @@ interface TaskDao {
 
     @Query("""
         UPDATE tasks SET title = :title, description = :description,
-            priority = :priority, dueDate = :dueDate, projectId = :projectId
+            priority = :priority, dueDate = :dueDate, projectId = :projectId,
+            reminder_enabled = :remindersEnabled, reminder_minuteOfDay = :minuteOfDay,
+            reminder_offsetsMask = :offsetsMask
         WHERE id = :id
     """)
     suspend fun updateDetails(
@@ -41,7 +43,10 @@ interface TaskDao {
         description: String?,
         priority: TaskPriority,
         dueDate: LocalDate?,
-        projectId: Long?
+        projectId: Long?,
+        remindersEnabled: Boolean,
+        minuteOfDay: Int,
+        offsetsMask: Int
     ): Int
 
     @Query("UPDATE tasks SET isCompleted = :isCompleted WHERE id = :id")

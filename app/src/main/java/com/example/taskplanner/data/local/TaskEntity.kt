@@ -1,5 +1,6 @@
 package com.example.taskplanner.data.local
 
+import androidx.room.Embedded
 import androidx.room.Entity
 import androidx.room.ForeignKey
 import androidx.room.Index
@@ -25,5 +26,6 @@ data class TaskEntity(
     val priority: TaskPriority = TaskPriority.MEDIUM,
     val dueDate: LocalDate? = null,
     val isCompleted: Boolean = false,
-    @PrimaryKey(autoGenerate = true) val id: Long = 0
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    @Embedded(prefix = "reminder_") val reminders: ReminderSettings = ReminderSettings()
 )

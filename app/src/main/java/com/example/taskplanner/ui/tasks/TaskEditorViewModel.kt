@@ -3,6 +3,7 @@ package com.example.taskplanner.ui.tasks
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.taskplanner.data.local.ProjectEntity
+import com.example.taskplanner.data.local.ReminderSettings
 import com.example.taskplanner.data.local.TaskEntity
 import com.example.taskplanner.data.local.TaskPriority
 import com.example.taskplanner.data.repository.ProjectRepository
@@ -20,7 +21,8 @@ data class TaskDraft(
     val description: String = "",
     val priority: TaskPriority = TaskPriority.MEDIUM,
     val dueDate: LocalDate? = null,
-    val projectId: Long? = null
+    val projectId: Long? = null,
+    val reminders: ReminderSettings = ReminderSettings()
 ) {
     fun toTaskOrNull(): TaskEntity? {
         val trimmedTitle = title.trim()
@@ -31,7 +33,8 @@ data class TaskDraft(
             description = description.trim().ifEmpty { null },
             priority = priority,
             dueDate = dueDate,
-            projectId = projectId
+            projectId = projectId,
+            reminders = reminders
         )
     }
 }
@@ -92,6 +95,7 @@ class TaskEditorViewModel(
                                         description = task.description.orEmpty(),
                                         priority = task.priority,
                                         dueDate = task.dueDate,
+                                        reminders = task.reminders,
                                         projectId = task.projectId?.takeIf { id ->
                                             current.projects?.any { it.id == id } != false
                                         }
