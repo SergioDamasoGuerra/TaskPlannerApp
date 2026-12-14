@@ -1,135 +1,75 @@
+# TaskPlanner
 
-# TaskManager
+TaskPlanner es una aplicación Android nativa en español para organizar tareas personales o de trabajo. Permite agruparlas por proyecto, consultar sus vencimientos y recibir recordatorios locales. La aplicación funciona sin conexión y los datos se guardan en el dispositivo.
 
-## Objetivo
+## Funcionalidades
 
-Aplicación móvil para organizar tareas, proyectos
-y sesiones de trabajo.
+- **Inicio.** Contadores de tareas pendientes y completadas, resumen por prioridad y acceso directo a tareas vencidas o próximas. Los vencimientos próximos incluyen hoy y los siete días siguientes.
+- **Tareas.** Creación, edición, eliminación con confirmación y cambio de estado. Cada tarea tiene un título obligatorio y admite descripción, prioridad, fecha límite y proyecto.
+- **Búsqueda y filtros.** Búsqueda en título y descripción sin distinguir mayúsculas y minúsculas. Se puede combinar con filtros de estado, prioridad, proyecto y fecha límite, incluidas las tareas sin proyecto o sin fecha.
+- **Proyectos.** Creación, renombrado, eliminación y asignación opcional de tareas. Las tareas se conservan sin proyecto cuando se elimina el proyecto asociado.
+- **Calendario.** Vista mensual con días de vencimiento marcados, lista del día seleccionado y acceso al editor. Al crear desde el calendario, el formulario propone la fecha elegida.
+- **Recordatorios.** Avisos a una hora local por tarea, con antelaciones de 7, 3, 1 y 0 días. Ajustes incluye un interruptor general y una notificación inmediata de prueba.
 
-## Requisitos funcionales
+## Tecnologías y requisitos
 
-- Crear, editar y eliminar tareas.
-- Marcar tareas como completadas.
-- Organizar tareas por proyectos.
-- Asignar prioridades y fechas límite.
-- Consultar tareas pendientes y completadas.
-- Visualizar las tareas en un calendario.
-- Almacenar los datos de forma persistente.
+| Componente | Configuración del proyecto |
+| --- | --- |
+| Android | Mínimo API 24 (Android 7.0), objetivo API 36 y SDK de compilación 37.1 |
+| Compilación | Gradle Wrapper 9.4.1, Android Gradle Plugin 9.2.1, Kotlin DSL y JDK 21 para el daemon. Compatibilidad Java 11 para el código del módulo |
+| Interfaz | Kotlin y Jetpack Compose, plugin de Compose declarado en 2.2.10, Compose BOM 2026.02.01 y Material 3 |
+| Navegación y estado | Navigation Compose 2.9.8, Lifecycle 2.11.0, ViewModel, corrutinas, Flow y StateFlow |
+| Persistencia | Room 2.8.4 con KSP 2.3.12 y DataStore Preferences 1.2.1 |
+| Compatibilidad y pruebas | Desugaring 2.1.5 para APIs como `java.time`. JUnit 4.13.2 y AndroidX Test con `AndroidJUnitRunner` |
 
-## Pantallas
+Las versiones se declaran en el [catálogo de Gradle](gradle/libs.versions.toml), el [módulo Android](app/build.gradle.kts) y la [configuración del daemon](gradle/gradle-daemon-jvm.properties). Durante la validación, AGP 9.2.1 avisó de que se había probado hasta SDK 37.0. La compilación de depuración registrada con 37.1 fue correcta.
 
-- Inicio / Dashboard.
-- Lista de tareas.
-- Creación y edición de tareas.
-- Proyectos.
-- Calendario.
-- Ajustes.
+## Configuración y ejecución
 
-## Requisitos no funcionales
+1. Clona el repositorio y abre su raíz en Android Studio.
+2. Instala el SDK de Android 37 con el nivel menor 1 desde el SDK Manager y configura JDK 21 para Gradle. Sincroniza usando el wrapper incluido. La primera sincronización puede necesitar conexión para descargar Gradle y las dependencias.
+3. Selecciona la configuración `app` y ejecuta **Run** en un emulador o dispositivo Android con API 24 o superior. En Android 13 o posterior, concede el permiso de notificaciones para probar los avisos.
 
-- Funcionamiento sin conexión a Internet.
-- Interfaz sencilla e intuitiva.
-- Persistencia local.
-- Diseño consistente entre pantallas.
+Desde PowerShell, en la raíz del proyecto:
 
-## Fuera del alcance inicial
+```powershell
+.\gradlew.bat assembleDebug
+.\gradlew.bat installDebug
+```
 
-- Autenticación.
-- Sincronización en la nube.
-
+El primer comando genera `app/build/outputs/apk/debug/app-debug.apk`. El segundo instala el APK en un dispositivo o emulador conectado. En macOS o Linux, usa `./gradlew` y los mismos nombres de tarea.
 
 ## Arquitectura
 
-- Aplicación Android nativa con Kotlin y Jetpack Compose.
-- Arquitectura MVVM ligera.
-- Persistencia local mediante Room.
-- DAO con consultas reactivas utilizando Flow.
-- Repositorios para abstraer el acceso a datos.
-- ViewModels con StateFlow.
-- Inyección manual de dependencias.
-- Un único módulo Android.
+Un único módulo `:app` usa MVVM ligero e inyección manual. `TaskPlannerApplication` proporciona Room, DataStore y los servicios de notificaciones. Los DAO exponen consultas con `Flow`. Los repositorios encapsulan el acceso a datos y los ViewModels exponen el estado a Compose mediante `StateFlow`.
+
+| Paquete bajo `com.example.taskplanner` | Responsabilidad |
+| --- | --- |
+| `data.local` | Entidades, DAO, conversores, base de datos y migración de Room |
+| `data.repository` | Acceso a tareas, proyectos y preferencias de notificaciones |
+| `ui` | Pantallas y ViewModels por función, componentes compartidos y tema Material 3 |
+| `navigation` | Rutas y conexión de pantallas con Navigation Compose |
+| `notifications` | Cálculo, programación y entrega de recordatorios locales |
 
 ## Modelo de datos
 
-### Task
-- id: identificador único.
-- title: título obligatorio.
-- description: descripción opcional.
-- projectId: proyecto asociado (opcional).
-- priority: LOW, MEDIUM, HIGH (MEDIUM por defecto).
-- dueDate: fecha límite opcional, sin hora.
-- isCompleted: estado de finalización.
+- `TaskEntity` guarda ID, título, descripción opcional, proyecto opcional, prioridad, fecha límite, estado de finalización y configuración de recordatorios. La prioridad predeterminada es `MEDIUM`.
+- `ProjectEntity` guarda ID y nombre. La clave foránea de la tarea está indexada y usa `ON DELETE SET NULL`.
+- Room guarda la fecha límite como día de calendario sin hora ni zona horaria. La configuración de avisos guarda la hora en minutos desde medianoche y las antelaciones en una máscara de bits. La migración de v1 a v2 conserva los registros y añade los valores iniciales de recordatorios. La configuración inicial por tarea es avisos desactivados, hora 09:00 y aviso el día del vencimiento. DataStore guarda el interruptor global, inicialmente desactivado. [Esquemas Room](app/schemas/)
 
-### Project
-- id: identificador único.
-- name: nombre obligatorio.
+## Pruebas y documentación
 
-### Relaciones y restricciones
+El registro del 12/12/2026 recoge una compilación correcta, **23 pruebas unitarias** y **13 instrumentadas** superadas, y un recorrido manual en un Pixel 6 emulado con Android 17.
 
-- Una tarea puede pertenecer a un proyecto o no tener ninguno.
-- Un proyecto puede contener múltiples tareas.
-- Al eliminar un proyecto, sus tareas se conservan sin proyecto.
-- La fecha límite representa un día de calendario,
-  independientemente de la zona horaria.
-- El estado pendiente se deriva de isCompleted.
+- [Pruebas, resultados y pasos de validación](docs/TESTING.md)
+- [Proceso de desarrollo y uso de Codex](docs/DEVELOPMENT.md)
+- [Hoja de ruta y registro de validación](TASKS.md)
 
-## Persistencia
+## Limitaciones conocidas
 
-- Room como base de datos local.
-- Clave foránea Task.projectId -> Project.id con ON DELETE SET NULL.
-- Índice sobre Task.projectId.
-- TaskPriority persistido mediante valores estables.
-- Consultas observables con Flow.
-- Consultas por proyecto, estado y rango de fechas.
+- El alcance actual se centra en tareas y proyectos locales. La autenticación, la sincronización en la nube y la gestión independiente de sesiones de trabajo quedan fuera de esta versión.
+- Los recordatorios usan alarmas inexactas de Android. La entrega puede retrasarse por Doze, ahorro de batería o restricciones del fabricante. Requiere permiso cuando corresponda y que el canal **Recordatorios de tareas** esté habilitado. La app vuelve a instalar los avisos futuros al arrancar y tras el reinicio del dispositivo y su desbloqueo. Después de una detención forzada, vuelve a abrir la app. [Alarmas de Android](https://developer.android.com/develop/background-work/services/alarms) · [Permiso de notificaciones](https://developer.android.com/develop/ui/compose/notifications/notification-permission)
 
-## Recordatorios locales
+## Capturas de pantalla
 
-Cada tarea con fecha límite puede tener avisos para 7, 3, 1 y 0 días antes del
-vencimiento, todos a la misma hora local. Los valores iniciales son
-recordatorios desactivados, hora 09:00 y aviso el día del vencimiento. Si quitas
-la fecha límite se conserva la configuración y se cancelan los avisos. Ajustes
-permite activar los recordatorios globalmente sin cambiar los datos de las tareas.
-El botón de prueba puede usarse con el interruptor global apagado.
-
-Room conserva los ajustes de cada tarea mediante la migración de la versión 1 a
-la 2. DataStore conserva el interruptor global, inicialmente desactivado.
-`ReminderScheduler` observa los cambios de tareas y de la preferencia global y
-reconcilia las alarmas con un registro persistente identificado por tarea y
-antelación. Antes de publicar el aviso, el receptor vuelve a comprobar la tarea,
-la configuración y la hora prevista. El inicio de la app, el reinicio del
-dispositivo, la actualización de la app y los cambios manuales de hora o zona
-horaria permiten reinstalar las alarmas que siguen siendo futuras.
-
-Se usa `AlarmManager.setAndAllowWhileIdle(RTC_WAKEUP)` porque el usuario elige un
-momento del calendario y el aviso debe poder dispararse con la app cerrada.
-Android puede agrupar o retrasar estas alarmas inexactas, especialmente con
-Doze, ahorro de batería o restricciones del fabricante. En Android 12 o superior,
-la entrega suele producirse dentro de la hora siguiente cuando el sistema no
-aplica restricciones de batería. La app no solicita acceso especial a alarmas
-exactas. Si Android fuerza la detención de la app, vuelve a abrirla para recuperar
-los avisos futuros. Tras reiniciar, los avisos se recuperan después de desbloquear
-el dispositivo. La entrega requiere que el sistema permita las notificaciones y
-que el canal **Recordatorios de tareas** esté habilitado.
-[Alarmas de Android](https://developer.android.com/develop/background-work/services/alarms) ·
-[Permiso de notificaciones](https://developer.android.com/develop/ui/compose/notifications/notification-permission)
-
-Las fechas límite siguen siendo días del calendario. La zona horaria del
-dispositivo solo se aplica al obtener el instante del aviso. En un salto de
-horario de verano, una hora inexistente se desplaza por la duración del salto.
-Si la hora se repite, se usa su primera ocurrencia.
-
-### Demostración
-
-1. En **Inicio → Ajustes**, pulsa **Enviar notificación de prueba**. Concede el
-   permiso si se solicita y abre el panel del sistema para ver el aviso de prueba.
-2. Para demostrar la programación real, activa **Notificaciones de tareas**.
-   Crea una tarea pendiente con fecha límite de hoy, habilita sus recordatorios,
-   selecciona solo **El día del vencimiento** y elige una hora futura próxima
-   según el reloj del dispositivo. Guarda y sal de la app con el botón Inicio.
-3. Deja margen para el retraso de Android. Cuando aparezca el aviso con el título
-   de la tarea, tócalo para abrir el editor. En un emulador, puedes comprobar
-   antes de la entrega que el sistema registró una alarma con
-   `adb shell dumpsys alarm`, buscando `com.example.taskplanner.DELIVER_REMINDER`.
-4. Usa otra tarea para comprobar la cancelación. Antes de la hora programada,
-   complétala o desactiva el interruptor global. Al reactivarlo se recuperan las
-   tareas pendientes cuyos avisos siguen siendo futuros.
+Pendientes de incorporar por el desarrollador.

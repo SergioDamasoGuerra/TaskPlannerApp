@@ -76,10 +76,10 @@
 
 - [ ] Final documentation
 
-    - [ ] Update README.md with final features, architecture and setup instructions.
-    - [ ] Add application screenshots.
-    - [ ] Document test results and known limitations.
-    - [ ] Complete the academic report (PDF).
-    - [ ] Document the use of Codex and the development process.
-    - [ ] Create the final Git tag or release.
+  - [x] Update README.md with final features, architecture and setup instructions.
+  - [x] Document automated test results and known limitations.
+  - [x] Document the development process and use of Codex.
+  - [x] Add application screenshots. (Manual)
+  - [x] Complete the academic report (PDF). (Manual)
+  - [x] Create the final Git tag or release. (Manual)
 
